@@ -1,9 +1,9 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:flutter/material.dart'
-;
-class Functions{
+import 'package:ridlers/core/utils/appLogger.dart';
+
+class Functions {
   Functions._();
 
   // create a constructor for the class
@@ -40,7 +40,7 @@ class Functions{
   * ###########################################
   * */
   static dynamic convertImageToBase64(File image) async {
-    debugPrint("Converting image to base64");
+    AppLogger.instance.debug('image_base64_conversion_started');
     final bytes = await image.readAsBytes();
     final base64Image = base64Encode(bytes);
     return base64Image;

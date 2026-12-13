@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:ridlers/index.dart';
 
@@ -20,9 +22,12 @@ class MainShellState extends State<MainShell> {
     SettingsScreen(),
   ];
 
-  void switchTab(int index) {
-    if (index < 0 || index >= _pages.length) return;
+  void switchTab(int index) => _selectTab(index);
+
+  void _selectTab(int index) {
+    if (index < 0 || index >= _pages.length || index == _index) return;
     setState(() => _index = index);
+    unawaited(sessionService.recordNavigationActivity());
   }
 
   @override
@@ -31,7 +36,7 @@ class MainShellState extends State<MainShell> {
       body: IndexedStack(index: _index, children: _pages),
       bottomNavigationBar: _CartoonNav(
         index: _index,
-        onChanged: (i) => setState(() => _index = i),
+        onChanged: _selectTab,
       ),
     );
   }

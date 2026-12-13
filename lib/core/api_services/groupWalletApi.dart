@@ -1,5 +1,4 @@
 import 'package:ridlers/index.dart';
-import 'package:flutter/material.dart';
 
 /// Backend API endpoints for group wallets.
 ///
@@ -15,7 +14,7 @@ class GroupWalletApi {
     required String color,
     required List<Map<String, dynamic>> members,
   }) async {
-    debugPrint('GroupWalletApi.createGroupWallet → stub (backend not connected)');
+    _logStub('create_group_wallet');
     // TODO: Replace with actual API call when backend is ready.
     // final body = {'name': name, 'color': color, 'members': members};
     // final resp = await ApisCaller.instance.postData(
@@ -28,7 +27,7 @@ class GroupWalletApi {
   }
 
   static Future<List<dynamic>?> getGroupWallets() async {
-    debugPrint('GroupWalletApi.getGroupWallets → stub');
+    _logStub('get_group_wallets');
     // TODO:
     // final resp = await ApisCaller.instance.getData(
     //   path: '${ApiPaths.groupWallets}',
@@ -39,7 +38,7 @@ class GroupWalletApi {
   }
 
   static Future<Map<String, dynamic>?> getGroupWallet(String id) async {
-    debugPrint('GroupWalletApi.getGroupWallet → stub');
+    _logStub('get_group_wallet');
     // TODO:
     // final resp = await ApisCaller.instance.getData(
     //   path: '${ApiPaths.groupWallet}/$id/',
@@ -53,7 +52,7 @@ class GroupWalletApi {
     required String walletId,
     required String phone,
   }) async {
-    debugPrint('GroupWalletApi.inviteMember → stub');
+    _logStub('invite_member');
     // TODO:
     // final resp = await ApisCaller.instance.postData(
     //   path: '${ApiPaths.groupWallet}/$walletId/invite/',
@@ -68,7 +67,7 @@ class GroupWalletApi {
     required String walletId,
     required String memberId,
   }) async {
-    debugPrint('GroupWalletApi.removeMember → stub');
+    _logStub('remove_member');
     // TODO:
     // await ApisCaller.instance.deleteData(
     //   path: '${ApiPaths.groupWallet}/$walletId/members/$memberId/',
@@ -80,7 +79,7 @@ class GroupWalletApi {
     required String walletId,
     required String phone,
   }) async {
-    debugPrint('GroupWalletApi.acceptInvite → stub');
+    _logStub('accept_invite');
     // TODO:
     // final resp = await ApisCaller.instance.postData(
     //   path: '${ApiPaths.groupWallet}/$walletId/accept/',
@@ -95,7 +94,7 @@ class GroupWalletApi {
     required String walletId,
     required String phone,
   }) async {
-    debugPrint('GroupWalletApi.rejectInvite → stub');
+    _logStub('reject_invite');
     // TODO:
     // final resp = await ApisCaller.instance.postData(
     //   path: '${ApiPaths.groupWallet}/$walletId/reject/',
@@ -107,7 +106,7 @@ class GroupWalletApi {
   }
 
   static Future<bool> verifyPhone(String phone) async {
-    debugPrint('GroupWalletApi.verifyPhone → stub');
+    _logStub('verify_phone');
     // TODO:
     // final resp = await ApisCaller.instance.getData(
     //   path: '${ApiPaths.verifyPhone}$phone/',
@@ -115,5 +114,12 @@ class GroupWalletApi {
     // );
     // return resp != null;
     return true; // placeholder — assume valid
+  }
+
+  static void _logStub(String operation) {
+    AppLogger.instance.debug('api_stub_called', {
+      'service': 'group_wallet',
+      'operation': operation,
+    });
   }
 }

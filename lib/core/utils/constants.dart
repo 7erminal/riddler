@@ -6,7 +6,8 @@ WalletBloc walletBloc = WalletBloc();
 WalletService walletService = WalletService(walletBloc);
 GroupWalletService groupWalletService = GroupWalletService(walletBloc);
 CardShareService cardShareService = CardShareService(walletBloc);
-AuthService authService = AuthService();
+SessionService sessionService = SessionService.instance;
+AuthService authService = AuthService(sessionService: sessionService);
 
 /// Named routes used across the app.
 class AppRoutes {

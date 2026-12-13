@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:ridlers/interface/widgets/requestReference.dart';
 import 'package:ridlers/index.dart';
 
 /// Top bar for service screens: back button, icon sticker, title + subtitle.
@@ -83,7 +84,13 @@ class FieldLabel extends StatelessWidget {
 /// Cartoonish red banner for validation errors.
 class ErrorBanner extends StatelessWidget {
   final String message;
-  const ErrorBanner({super.key, required this.message});
+  final String? requestId;
+
+  const ErrorBanner({
+    super.key,
+    required this.message,
+    this.requestId,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -94,16 +101,23 @@ class ErrorBanner extends StatelessWidget {
         borderRadius: BorderRadius.circular(14),
         border: Border.all(color: AppTheme.error, width: 2),
       ),
-      child: Row(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Icon(Icons.error_rounded, color: AppTheme.error, size: 20),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Text(
-              message,
-              style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AppTheme.error),
-            ),
+          Row(
+            children: [
+              const Icon(Icons.error_rounded, color: AppTheme.error, size: 20),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  message,
+                  style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AppTheme.error),
+                ),
+              ),
+            ],
           ),
+          if (requestId != null && requestId!.trim().isNotEmpty)
+            RequestReference(requestId: requestId!),
         ],
       ),
     );

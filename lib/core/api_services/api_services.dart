@@ -1,5 +1,4 @@
 import 'package:ridlers/index.dart';
-import 'package:flutter/material.dart';
 
 class ApiServices {
 
@@ -23,15 +22,11 @@ class ApiServices {
       dynamic resp = await ApisCaller.instance.postData(
         path: ApiPaths.register,
         body: body,
-        builder: (data) {
-          debugPrint("Data $data");
-          return data;
-        },
+        builder: (data) => data,
       );
-      debugPrint("REGISTER RESPONSE::: $resp");
       return resp;
     } catch (e) {
-      debugPrint("An error occurred $e");
+      _logFailure('register', e);
       return false;
     }
   }
@@ -48,15 +43,11 @@ class ApiServices {
       dynamic resp = await ApisCaller.instance.postData(
         path: ApiPaths.login,
         body: body,
-        builder: (data) {
-          debugPrint("Data $data");
-          return data;
-        },
+        builder: (data) => data,
       );
-      debugPrint("LOGIN RESPONSE::: $resp");
       return resp;
     } catch (e) {
-      debugPrint("An error occurred $e");
+      _logFailure('login', e);
       return false;
     }
   }
@@ -72,15 +63,11 @@ class ApiServices {
         path: ApiPaths.user,
         headers: header,
         // body: body,
-        builder: (data) {
-          debugPrint("Data $data");
-          return data;
-        },
+        builder: (data) => data,
       );
-      debugPrint("LOGIN RESPONSE::: $resp");
       return resp;
     } catch (e) {
-      debugPrint("An error occurred $e");
+      _logFailure('userDetails', e);
       return false;
     }
   }
@@ -92,15 +79,11 @@ class ApiServices {
     try {
       dynamic resp = await ApisCaller.instance.getData(
           path: ApiPaths.currencies,
-          builder: (data) {
-            debugPrint("Data $data");
-            return data;
-          },
+          builder: (data) => data,
       );
-      debugPrint("RESPONSE::: $resp");
       return resp;
     } catch(e){
-      debugPrint("An error occurred $e");
+      _logFailure('getCurrencies', e);
       return false;
     }
   }
@@ -114,15 +97,11 @@ class ApiServices {
     try {
       dynamic resp = await ApisCaller.instance.getData(
           path: '${ApiPaths.configs}$code/',
-          builder: (data) {
-            debugPrint("Data $data");
-            return data;
-          },
+          builder: (data) => data,
       );
-      debugPrint("RESPONSE::: $resp");
       return resp;
     } catch(e){
-      debugPrint("An error occurred $e");
+      _logFailure('getConfigs', e);
       return false;
     }
   }
@@ -134,15 +113,11 @@ class ApiServices {
     try {
       dynamic resp = await ApisCaller.instance.getData(
         path: ApiPaths.fx,
-        builder: (data) {
-          debugPrint("Data $data");
-          return data;
-        },
+        builder: (data) => data,
       );
-      debugPrint("RESPONSE::: $resp");
       return resp;
     } catch(e){
-      debugPrint("An error occurred $e");
+      _logFailure('getFX', e);
       return false;
     }
   }
@@ -154,15 +129,11 @@ class ApiServices {
     try {
       dynamic resp = await ApisCaller.instance.getData(
         path: ApiPaths.units,
-        builder: (data) {
-          debugPrint("Data $data");
-          return data;
-        },
+        builder: (data) => data,
       );
-      debugPrint("RESPONSE::: $resp");
       return resp;
     } catch(e){
-      debugPrint("An error occurred $e");
+      _logFailure('getUnits', e);
       return false;
     }
   }
@@ -174,15 +145,11 @@ class ApiServices {
     try {
       dynamic resp = await ApisCaller.instance.getData(
         path: ApiPaths.receipts,
-        builder: (data) {
-          debugPrint("Data $data");
-          return data;
-        },
+        builder: (data) => data,
       );
-      debugPrint("RESPONSE::: $resp");
       return resp;
     } catch(e){
-      debugPrint("An error occurred $e");
+      _logFailure('receipts', e);
       return false;
     }
   }
@@ -198,19 +165,14 @@ class ApiServices {
         'currencyName': currencyName,
         'currencySymbol': currencySymbol,
       };
-      debugPrint("BODY::: $body");
       dynamic resp = await ApisCaller.instance.postData(
         path: ApiPaths.currencies,
         body: body,
-        builder: (data) {
-          debugPrint("Data $data");
-          return data;
-        },
+        builder: (data) => data,
       );
-      debugPrint("RESPONSE::: $resp");
       return resp;
     } catch (e) {
-      debugPrint("An error occurred $e");
+      _logFailure('addCurrency', e);
       return false;
     }
   }
@@ -233,15 +195,11 @@ class ApiServices {
           'unitDescription': unitDescription,
           'active': '1',
         },
-        builder: (data) {
-          debugPrint("Data $data");
-          return data;
-        },
+        builder: (data) => data,
       );
-      debugPrint("RESPONSE::: $resp");
       return resp;
     } catch (e) {
-      debugPrint("An error occurred $e");
+      _logFailure('addUnit', e);
       return false;
     }
   }
@@ -260,15 +218,11 @@ class ApiServices {
           'exchangeRate': exchangeRate,
           'active': '1',
         },
-        builder: (data) {
-          debugPrint("Data $data");
-          return data;
-        },
+        builder: (data) => data,
       );
-      debugPrint("RESPONSE::: $resp");
       return resp;
     } catch (e) {
-      debugPrint("An error occurred $e");
+      _logFailure('addFx', e);
       return false;
     }
   }
@@ -314,15 +268,11 @@ class ApiServices {
           'sellerShipperDeliveryFeeUnit': sellerShipperDeliveryFeeUnit,
           'active': '1',
         },
-        builder: (data) {
-          debugPrint("Data $data");
-          return data;
-        },
+        builder: (data) => data,
       );
-      debugPrint("RESPONSE::: $resp");
       return resp;
     } catch (e) {
-      debugPrint("An error occurred $e");
+      _logFailure('addConfiguration', e);
       return false;
     }
   }
@@ -334,15 +284,11 @@ class ApiServices {
     try {
       dynamic resp = await ApisCaller.instance.getData(
         path: ApiPaths.receipts,
-        builder: (data) {
-          debugPrint("Data $data");
-          return data;
-        },
+        builder: (data) => data,
       );
-      debugPrint("RESPONSE::: $resp");
       return resp;
     } catch(e){
-      debugPrint("An error occurred $e");
+      _logFailure('getReceipts', e);
       return false;
     }
   }
@@ -356,16 +302,19 @@ class ApiServices {
     try {
       dynamic resp = await ApisCaller.instance.getData(
         path: ApiPaths.records(receiptId: receiptId),
-        builder: (data) {
-          debugPrint("Data $data");
-          return data;
-        },
+        builder: (data) => data,
       );
-      debugPrint("RESPONSE::: $resp");
       return resp;
     } catch(e){
-      debugPrint("An error occurred $e");
+      _logFailure('getRecords', e);
       return false;
     }
+  }
+
+  static void _logFailure(String operation, Object? error) {
+    AppLogger.instance.error('api_service_failed', {
+      'operation': operation,
+      'error_type': error?.runtimeType.toString() ?? 'Null',
+    });
   }
 }

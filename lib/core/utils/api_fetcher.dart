@@ -1,4 +1,3 @@
-import 'package:flutter/material.dart';
 import 'package:ridlers/index.dart';
 
 class ApiFetcher {
@@ -16,7 +15,7 @@ class ApiFetcher {
     required String phoneNumber,
   }) async {
     try {
-      var response = await ApiServices.register(
+      final response = await ApiServices.register(
         username: username,
         password: password,
         firstName: firstName,
@@ -25,17 +24,16 @@ class ApiFetcher {
         phoneNumber: phoneNumber,
       );
 
-      debugPrint("Func add receipt::: ");
-      debugPrint("$response");
-      if (response["statusCode"] == 200 || response["statusCode"] == 201) {
-        debugPrint("About to refresh receipts");
+      _logResponse('register', response);
+      if (_isSuccessfulResponse(response)) {
+        await sessionService.rotateAfterSuccessfulLogin();
         systemBloc.updateToken(response['result']);
         await userDetails(token: response['result']);
       }
 
       return response;
-    } catch (e) {
-      debugPrint("An error occurred in the api fetcher: $e");
+    } catch (error) {
+      _logFailure('register', error);
       return null;
     }
   }
@@ -45,66 +43,40 @@ class ApiFetcher {
     required String password,
   }) async {
     try {
-      var response = await ApiServices.login(
+      final response = await ApiServices.login(
         username: username,
         password: password,
       );
 
-      debugPrint("Func login::: ");
-      debugPrint("$response");
-      if (response["statusCode"] == 200 || response["statusCode"] == 201) {
-        debugPrint("Login successful, updating user data");
+      _logResponse('login', response);
+      if (_isSuccessfulResponse(response)) {
+        await sessionService.rotateAfterSuccessfulLogin();
         systemBloc.updateToken(response['result']);
         await userDetails(token: response['result']);
       }
 
       return response;
-    } catch (e) {
-      debugPrint("An error occurred in the api fetcher: $e");
+    } catch (error) {
+      _logFailure('login', error);
       return null;
     }
   }
 
-  Future<dynamic> userDetails({
-    required String token,
-  }) async {
+  Future<dynamic> userDetails({required String token}) async {
     try {
-      var response = await ApiServices.userDetails(
-        token: token,
-      );
+      final response = await ApiServices.userDetails(token: token);
 
-      debugPrint("Func user details::: ");
-      debugPrint("$response");
-      if (response["statusCode"] == 200 || response["statusCode"] == 201) {
-        debugPrint("User details successful, updating user data");
+      _logResponse('user_details', response);
+      if (_isSuccessfulResponse(response)) {
         systemBloc.updateUser(response['result']);
       }
 
       return response;
-    } catch (e) {
-      debugPrint("An error occurred in the api fetcher: $e");
+    } catch (error) {
+      _logFailure('user_details', error);
       return null;
     }
   }
-
-  //
-  // Future<dynamic> getCurrencies() async {
-  //   try {
-  //     var response = await ApiServices.getCurrencies();
-  //
-  //     debugPrint("Func get currencies::: ");
-  //     debugPrint("$response");
-  //     if(response["statusCode"] == 200){
-  //       debugPrint("About to go update currencies");
-  //       systemBloc.updateCurrencies(response["result"]);
-  //     }
-  //
-  //     return response;
-  //   } catch(e){
-  //     debugPrint("An error occurred in the api fetcher: $e");
-  //     return null;
-  //   }
-  // }
 
   Future<dynamic> postCurrency({
     required String currencyName,
@@ -112,23 +84,36 @@ class ApiFetcher {
     required String currencySymbol,
   }) async {
     try {
-      var response = await ApiServices.addCurrency(
+      final response = await ApiServices.addCurrency(
         currencyName: currencyName,
         currencyCode: currencyCode,
         currencySymbol: currencySymbol,
       );
 
-      debugPrint("Func add currency::: ");
-      debugPrint("$response");
-      if (response["statusCode"] == 200 || response["statusCode"] == 201) {
-        debugPrint("About to refresh currencies");
-        // await getCurrencies();
-      }
-
+      _logResponse('add_currency', response);
       return response;
-    } catch (e) {
-      debugPrint("An error occurred in the api fetcher: $e");
+    } catch (error) {
+      _logFailure('add_currency', error);
       return null;
     }
+  }
+
+  void _logResponse(String operation, dynamic response) {
+    AppLogger.instance.debug('api_fetcher_response', {
+      'operation': operation,
+      'success': _isSuccessfulResponse(response),
+    });
+  }
+
+  void _logFailure(String operation, Object? error) {
+    AppLogger.instance.error('api_fetcher_failed', {
+      'operation': operation,
+      'error_type': error?.runtimeType.toString() ?? 'Null',
+    });
+  }
+
+  static bool _isSuccessfulResponse(dynamic response) {
+    if (response is ServerFailure) return false;
+    return response["statusCode"] == 200 || response["statusCode"] == 201;
   }
 }

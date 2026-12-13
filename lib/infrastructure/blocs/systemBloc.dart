@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:ridlers/core/utils/appLogger.dart';
 import 'package:ridlers/index.dart';
 
 class SystemBloc with ChangeNotifier {
@@ -12,13 +13,13 @@ class SystemBloc with ChangeNotifier {
 
   void updateUser(dynamic newUser) {
     try {
-      debugPrint("Updating user with data:: $newUser");
       user = UserModel.fromJson(newUser);
-      debugPrint("User updated successfully: ${user.toJson()}");
-    } catch (e) {
-      debugPrint("Error printing newUser: $e");
+      AppLogger.instance.debug('system_user_updated');
+    } catch (error) {
+      AppLogger.instance.error('system_user_update_failed', {
+        'error_type': error.runtimeType.toString(),
+      });
     }
-    debugPrint("User updated: Notifying listeners");
     notifyListeners();
   }
 

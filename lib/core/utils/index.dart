@@ -5,3 +5,5 @@ export 'money.dart';
 export 'colors.dart';
 export 'api_fetcher.dart';
 export 'inactivityService.dart';
+export 'appLogger.dart';
+export 'trace.dart';
