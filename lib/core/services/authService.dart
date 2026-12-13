@@ -5,6 +5,11 @@ import 'package:ridlers/index.dart';
 /// The account lives only on the device: one phone number, a 4-digit PIN,
 /// and an optional display name. Everything is persisted via [StorageService].
 class AuthService {
+  AuthService({SessionService? sessionService})
+    : _sessionService = sessionService ?? SessionService.instance;
+
+  final SessionService _sessionService;
+
   /// Creates the user's account (first time use).
   ///
   /// Returns a failure message when the phone is already registered,
@@ -14,6 +19,8 @@ class AuthService {
     required String pin,
     String? name,
   }) async {
+    // Ensure even a failed sign-up attempt starts/refreshes a log session.
+    await _sessionService.recordActivity();
     final existing = await StorageService.getUser();
     if (existing != null && existing['phone'] == phone) {
       return 'That phone number already has an account.';
@@ -29,6 +36,7 @@ class AuthService {
       'createdAt': DateTime.now().toIso8601String(),
     });
     await StorageService.setLoggedIn(true);
+    await _sessionService.rotateAfterSuccessfulLogin();
     systemBloc.updateUserPhone(phone, name?.trim().isEmpty == true ? null : name?.trim());
     return null;
   }
@@ -38,12 +46,16 @@ class AuthService {
     required String phone,
     required String pin,
   }) async {
+    // Failed local auth attempts have a session label too, without logging the
+    // phone number or PIN.
+    await _sessionService.recordActivity();
     final user = await StorageService.getUser();
     if (user == null) return 'No account found for that number.';
     if (user['phone'] != phone) return 'No account found for that number.';
     if (user['pin'] != pin) return 'Wrong PIN. Try again.';
 
     await StorageService.setLoggedIn(true);
+    await _sessionService.rotateAfterSuccessfulLogin();
     systemBloc.updateUserPhone(phone, user['name']?.toString());
     return null;
   }
@@ -61,8 +73,15 @@ class AuthService {
     return user?['phone']?.toString();
   }
 
-  Future<void> logout() async {
-    await StorageService.clearUser();
-    systemBloc.clearData();
+  /// If [logoutRequest] is supplied, it runs before rotation so the request
+  /// carries the old session ID. Session rotation and local clearing still
+  /// happen if that request fails.
+  Future<void> logout({Future<void> Function()? logoutRequest}) async {
+    try {
+      await _sessionService.endSession(logoutRequest: logoutRequest);
+    } finally {
+      await StorageService.clearUser();
+      systemBloc.clearData();
+    }
   }
 }

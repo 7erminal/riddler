@@ -1,5 +1,8 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
+import 'package:ridlers/core/api_services/requestTracingConfig.dart';
+import 'package:ridlers/core/api_services/requestTracingInterceptor.dart';
+import 'package:ridlers/core/services/sessionService.dart';
 import 'package:ridlers/index.dart';
 
 class ApisCaller {
@@ -10,19 +13,32 @@ class ApisCaller {
         connectTimeout: const Duration(seconds: 60), // 60 seconds
         receiveTimeout: const Duration(seconds: 60), // 60 seconds
       ),
-    );
+    )..interceptors.add(
+        RequestTracingInterceptor(
+          sessionService: SessionService.instance,
+          config: RequestTracingConfig.fromEnvironment(),
+        ),
+      );
   }
 
   static final instance = ApisCaller._();
 
   late Dio dio;
 
+  Options _options({Map<String, dynamic>? headers, String? traceId}) => Options(
+    headers: headers,
+    extra: traceId == null
+        ? null
+        : {RequestTraceKeys.traceIdExtra: traceId},
+  );
+
   // get data from api
   Future<T> getData<T>({
     required String path,
     Map<String, String>? queryParameters,
     required T Function(dynamic data) builder,
-    Map<String, dynamic>? headers
+    Map<String, dynamic>? headers,
+    String? traceId,
   }) async {
     try {
       debugPrint("api path: $path ... ");
@@ -30,13 +46,16 @@ class ApisCaller {
       Response response = await dio.get(
         path,
         queryParameters: queryParameters,
-        options: Options(headers: headers),
+        options: _options(headers: headers, traceId: traceId),
       );
       return builder(response.data);
     } catch (e) {
       debugPrint(e.toString());
       final errorMessage = Exceptions.errorMessage(e);
-      final failure = ServerFailure(message: errorMessage);
+      final failure = ServerFailure(
+        message: errorMessage,
+        requestId: Exceptions.requestId(e),
+      );
       return builder(failure);
     }
   }
@@ -47,7 +66,8 @@ class ApisCaller {
     dynamic queryParameters,
     Map<String, dynamic>? body,
     required T Function(dynamic data) builder,
-    Map<String, dynamic>? headers
+    Map<String, dynamic>? headers,
+    String? traceId,
   }) async {
     try {
       debugPrint("api path: $path ... ");
@@ -61,14 +81,17 @@ class ApisCaller {
         path,
         // data: queryParameters,
         data: queryParameters ?? body,
-        options: Options(headers: headers),
+        options: _options(headers: headers, traceId: traceId),
       );
       return builder(response.data);
     } catch (e) {
       debugPrint("Error RECEIVED");
       debugPrint(e.toString());
       final errorMessage = Exceptions.errorMessage(e);
-      final failure = ServerFailure(message: errorMessage);
+      final failure = ServerFailure(
+        message: errorMessage,
+        requestId: Exceptions.requestId(e),
+      );
       return builder(failure);
     }
   }
@@ -79,11 +102,11 @@ class ApisCaller {
     Map<String, String>? queryParameters,
     Map<String, dynamic>? body,
     required T Function(dynamic data) builder,
-    Map<String, dynamic>? headers
+    Map<String, dynamic>? headers,
+    String? traceId,
   }) async {
     try {
       debugPrint("api path: $path ... ");
-
       debugPrint("Params are $body or $queryParameters");
       Response response = await dio.put(
         path,
@@ -92,13 +115,16 @@ class ApisCaller {
         // options: Options(headers: {
         //   // 'Authorization': "Bearer ${userActor.userModel.token}"
         // }),
-        options: Options(headers: headers),
+        options: _options(headers: headers, traceId: traceId),
       );
       return builder(response.data);
     } catch (e) {
       // debugPrint(e.toString());
       final errorMessage = Exceptions.errorMessage(e);
-      final failure = ServerFailure(message: errorMessage);
+      final failure = ServerFailure(
+        message: errorMessage,
+        requestId: Exceptions.requestId(e),
+      );
       return builder(failure);
     }
   }
@@ -109,7 +135,8 @@ class ApisCaller {
     Map<String, String>? queryParameters,
     Map<String, dynamic>? body,
     required T Function(dynamic data) builder,
-    Map<String, dynamic>? headers
+    Map<String, dynamic>? headers,
+    String? traceId,
   }) async {
     try {
       debugPrint("api path: $path ... ");
@@ -117,13 +144,16 @@ class ApisCaller {
         path,
         queryParameters: queryParameters,
         data: body,
-        options: Options(headers: headers),
+        options: _options(headers: headers, traceId: traceId),
       );
       return builder(response.data);
     } catch (e) {
       // debugPrint(e.toString());
       final errorMessage = Exceptions.errorMessage(e);
-      final failure = ServerFailure(message: errorMessage);
+      final failure = ServerFailure(
+        message: errorMessage,
+        requestId: Exceptions.requestId(e),
+      );
       return builder(failure);
     }
   }
@@ -133,20 +163,24 @@ class ApisCaller {
     required String path,
     Map<String, String>? queryParameters,
     required T Function(dynamic data) builder,
-    Map<String, dynamic>? headers
+    Map<String, dynamic>? headers,
+    String? traceId,
   }) async {
     try {
       debugPrint("api path: $path ... ");
       Response response = await dio.delete(
         path,
         queryParameters: queryParameters,
-        options: Options(headers: headers),
+        options: _options(headers: headers, traceId: traceId),
       );
       return builder(response.data);
     } catch (e) {
       // debugPrint(e.toString());
       final errorMessage = Exceptions.errorMessage(e);
-      final failure = ServerFailure(message: errorMessage);
+      final failure = ServerFailure(
+        message: errorMessage,
+        requestId: Exceptions.requestId(e),
+      );
       return builder(failure);
     }
   }

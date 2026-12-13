@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
+  await sessionService.initialize();
   SystemChrome.setSystemUIOverlayStyle(const SystemUiOverlayStyle(
     statusBarColor: Colors.transparent,
     statusBarIconBrightness: Brightness.dark,
@@ -33,8 +34,10 @@ class MyApp extends StatelessWidget {
       title: 'Ridlers',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.theme,
-      builder: (context, child) => AppBackdrop(
-        child: child ?? const SizedBox.shrink(),
+      navigatorObservers: [SessionActivityNavigatorObserver(sessionService)],
+      builder: (context, child) => SessionLifecycleListener(
+        sessionService: sessionService,
+        child: AppBackdrop(child: child ?? const SizedBox.shrink()),
       ),
       initialRoute: SplashRouter.id,
       routes: {

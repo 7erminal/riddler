@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:ridlers/index.dart';
@@ -21,6 +22,7 @@ class _LoginScreenState extends State<LoginScreen> {
   String _pin = '';
   String _confirmPin = '';
   String _error = '';
+  String? _requestId;
   bool _busy = false;
 
   final _phoneCtrl = TextEditingController();
@@ -41,6 +43,7 @@ class _LoginScreenState extends State<LoginScreen> {
       _pin = '';
       _confirmPin = '';
       _error = '';
+      _requestId = null;
     });
   }
 
@@ -54,13 +57,17 @@ class _LoginScreenState extends State<LoginScreen> {
   Future<void> _continueFromPhone() async {
     final phone = _phoneCtrl.text.replaceAll(' ', '');
     if (phone.isEmpty || phone.length < 9) {
-      setState(() => _error = 'Enter a valid phone number.');
+      setState(() {
+        _error = 'Enter a valid phone number.';
+        _requestId = null;
+      });
       return;
     }
     _name = _nameCtrl.text.trim();
     setState(() {
       _phone = phone;
       _error = '';
+      _requestId = null;
       _step = 1;
       _pin = '';
       _confirmPin = '';
@@ -73,6 +80,7 @@ class _LoginScreenState extends State<LoginScreen> {
       setState(() {
         _pin += key;
         _error = '';
+        _requestId = null;
       });
       if (_pin.length == _pinLength) {
         await _afterPinComplete();
@@ -82,7 +90,11 @@ class _LoginScreenState extends State<LoginScreen> {
 
   Future<void> _onBackspace() {
     if (_pin.isNotEmpty) {
-      setState(() => _pin = _pin.substring(0, _pin.length - 1));
+      setState(() {
+        _pin = _pin.substring(0, _pin.length - 1);
+        _error = '';
+        _requestId = null;
+      });
     }
     return Future.value();
   }
@@ -99,6 +111,7 @@ class _LoginScreenState extends State<LoginScreen> {
       if (_pin != _confirmPin) {
         setState(() {
           _error = 'PINs don\'t match. Try again.';
+          _requestId = null;
           _pin = '';
           _confirmPin = '';
         });
@@ -106,16 +119,34 @@ class _LoginScreenState extends State<LoginScreen> {
       }
     }
 
-    setState(() => _busy = true);
-    final error = _mode == _Mode.create
-        ? await authService.createAccount(phone: _phone, pin: _pin, name: _name)
-        : await authService.login(phone: _phone, pin: _pin);
+    setState(() {
+      _busy = true;
+      _requestId = null;
+    });
+    String? error;
+    String? requestId;
+    try {
+      error = _mode == _Mode.create
+          ? await authService.createAccount(
+              phone: _phone,
+              pin: _pin,
+              name: _name,
+            )
+          : await authService.login(phone: _phone, pin: _pin);
+    } on DioException catch (exception) {
+      error = Exceptions.errorMessage(exception);
+      requestId = Exceptions.requestId(exception);
+    } on ServerFailure catch (failure) {
+      error = failure.message;
+      requestId = failure.requestId;
+    }
 
     if (!mounted) return;
     if (error != null) {
       setState(() {
         _busy = false;
-        _error = error;
+        _error = error!;
+        _requestId = requestId;
         _pin = '';
         if (_mode == _Mode.create) _confirmPin = '';
       });
@@ -238,7 +269,7 @@ class _LoginScreenState extends State<LoginScreen> {
         ),
         if (_error.isNotEmpty) ...[
           const SizedBox(height: 12),
-          _ErrorBanner(message: _error),
+          _ErrorBanner(message: _error, requestId: _requestId),
         ],
         const SizedBox(height: 24),
         StickerButton(
@@ -320,7 +351,7 @@ class _LoginScreenState extends State<LoginScreen> {
               PinDots(length: _pin.length, total: _pinLength),
               if (_error.isNotEmpty) ...[
                 const SizedBox(height: 18),
-                _ErrorBanner(message: _error),
+                _ErrorBanner(message: _error, requestId: _requestId),
               ],
               const SizedBox(height: 26),
               PinPad(onTap: _onKey, onBackspace: _onBackspace),
@@ -365,7 +396,9 @@ class _FieldLabel extends StatelessWidget {
 
 class _ErrorBanner extends StatelessWidget {
   final String message;
-  const _ErrorBanner({required this.message});
+  final String? requestId;
+
+  const _ErrorBanner({required this.message, this.requestId});
 
   @override
   Widget build(BuildContext context) {
@@ -376,20 +409,27 @@ class _ErrorBanner extends StatelessWidget {
         borderRadius: BorderRadius.circular(14),
         border: Border.all(color: AppTheme.error, width: 2),
       ),
-      child: Row(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Icon(Icons.error_rounded, color: AppTheme.error, size: 20),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Text(
-              message,
-              style: const TextStyle(
-                fontSize: 13,
-                fontWeight: FontWeight.w700,
-                color: AppTheme.error,
+          Row(
+            children: [
+              const Icon(Icons.error_rounded, color: AppTheme.error, size: 20),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  message,
+                  style: const TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                    color: AppTheme.error,
+                  ),
+                ),
               ),
-            ),
+            ],
           ),
+          if (requestId != null && requestId!.trim().isNotEmpty)
+            RequestReference(requestId: requestId!),
         ],
       ),
     );

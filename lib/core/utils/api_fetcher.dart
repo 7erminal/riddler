@@ -27,8 +27,9 @@ class ApiFetcher {
 
       debugPrint("Func add receipt::: ");
       debugPrint("$response");
-      if (response["statusCode"] == 200 || response["statusCode"] == 201) {
+      if (_isSuccessfulResponse(response)) {
         debugPrint("About to refresh receipts");
+        await sessionService.rotateAfterSuccessfulLogin();
         systemBloc.updateToken(response['result']);
         await userDetails(token: response['result']);
       }
@@ -52,8 +53,9 @@ class ApiFetcher {
 
       debugPrint("Func login::: ");
       debugPrint("$response");
-      if (response["statusCode"] == 200 || response["statusCode"] == 201) {
+      if (_isSuccessfulResponse(response)) {
         debugPrint("Login successful, updating user data");
+        await sessionService.rotateAfterSuccessfulLogin();
         systemBloc.updateToken(response['result']);
         await userDetails(token: response['result']);
       }
@@ -75,7 +77,7 @@ class ApiFetcher {
 
       debugPrint("Func user details::: ");
       debugPrint("$response");
-      if (response["statusCode"] == 200 || response["statusCode"] == 201) {
+      if (_isSuccessfulResponse(response)) {
         debugPrint("User details successful, updating user data");
         systemBloc.updateUser(response['result']);
       }
@@ -120,7 +122,7 @@ class ApiFetcher {
 
       debugPrint("Func add currency::: ");
       debugPrint("$response");
-      if (response["statusCode"] == 200 || response["statusCode"] == 201) {
+      if (_isSuccessfulResponse(response)) {
         debugPrint("About to refresh currencies");
         // await getCurrencies();
       }
@@ -130,5 +132,10 @@ class ApiFetcher {
       debugPrint("An error occurred in the api fetcher: $e");
       return null;
     }
+  }
+
+  static bool _isSuccessfulResponse(dynamic response) {
+    if (response is ServerFailure) return false;
+    return response["statusCode"] == 200 || response["statusCode"] == 201;
   }
 }
