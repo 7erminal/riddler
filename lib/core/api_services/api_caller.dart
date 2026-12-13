@@ -1,8 +1,8 @@
 import 'package:dio/dio.dart';
-import 'package:flutter/foundation.dart';
 import 'package:ridlers/core/api_services/requestTracingConfig.dart';
 import 'package:ridlers/core/api_services/requestTracingInterceptor.dart';
 import 'package:ridlers/core/services/sessionService.dart';
+import 'package:ridlers/core/utils/appLogger.dart';
 import 'package:ridlers/index.dart';
 
 class ApisCaller {
@@ -32,6 +32,20 @@ class ApisCaller {
         : {RequestTraceKeys.traceIdExtra: traceId},
   );
 
+  void _logFailure(String method, Object? error) {
+    final status = error is DioException ? error.response?.statusCode : null;
+    final fields = <String, Object?>{
+      'method': method,
+      'error_type': error?.runtimeType.toString() ?? 'Null',
+      if (status != null) 'status': status,
+    };
+    if (status != null && status < 500) {
+      AppLogger.instance.warning('api_call_failed', fields);
+    } else {
+      AppLogger.instance.error('api_call_failed', fields);
+    }
+  }
+
   // get data from api
   Future<T> getData<T>({
     required String path,
@@ -41,8 +55,6 @@ class ApisCaller {
     String? traceId,
   }) async {
     try {
-      debugPrint("api path: $path ... ");
-      debugPrint("parameters are $queryParameters");
       Response response = await dio.get(
         path,
         queryParameters: queryParameters,
@@ -50,7 +62,7 @@ class ApisCaller {
       );
       return builder(response.data);
     } catch (e) {
-      debugPrint(e.toString());
+      _logFailure('GET', e);
       final errorMessage = Exceptions.errorMessage(e);
       final failure = ServerFailure(
         message: errorMessage,
@@ -70,23 +82,14 @@ class ApisCaller {
     String? traceId,
   }) async {
     try {
-      debugPrint("api path: $path ... ");
-      // debugPrint("User token is ${userActor.userModel.token}");
-      debugPrint("Params are $body or $queryParameters");
-      // debugPrint();
       Response response = await dio.post(
-        // options: Options(headers: {
-        //   HttpHeaders.contentTypeHeader: "application/json",
-        // }),
         path,
-        // data: queryParameters,
         data: queryParameters ?? body,
         options: _options(headers: headers, traceId: traceId),
       );
       return builder(response.data);
     } catch (e) {
-      debugPrint("Error RECEIVED");
-      debugPrint(e.toString());
+      _logFailure('POST', e);
       final errorMessage = Exceptions.errorMessage(e);
       final failure = ServerFailure(
         message: errorMessage,
@@ -106,20 +109,15 @@ class ApisCaller {
     String? traceId,
   }) async {
     try {
-      debugPrint("api path: $path ... ");
-      debugPrint("Params are $body or $queryParameters");
       Response response = await dio.put(
         path,
         queryParameters: queryParameters,
         data: body,
-        // options: Options(headers: {
-        //   // 'Authorization': "Bearer ${userActor.userModel.token}"
-        // }),
         options: _options(headers: headers, traceId: traceId),
       );
       return builder(response.data);
     } catch (e) {
-      // debugPrint(e.toString());
+      _logFailure('PUT', e);
       final errorMessage = Exceptions.errorMessage(e);
       final failure = ServerFailure(
         message: errorMessage,
@@ -139,7 +137,6 @@ class ApisCaller {
     String? traceId,
   }) async {
     try {
-      debugPrint("api path: $path ... ");
       Response response = await dio.patch(
         path,
         queryParameters: queryParameters,
@@ -148,7 +145,7 @@ class ApisCaller {
       );
       return builder(response.data);
     } catch (e) {
-      // debugPrint(e.toString());
+      _logFailure('PATCH', e);
       final errorMessage = Exceptions.errorMessage(e);
       final failure = ServerFailure(
         message: errorMessage,
@@ -167,7 +164,6 @@ class ApisCaller {
     String? traceId,
   }) async {
     try {
-      debugPrint("api path: $path ... ");
       Response response = await dio.delete(
         path,
         queryParameters: queryParameters,
@@ -175,7 +171,7 @@ class ApisCaller {
       );
       return builder(response.data);
     } catch (e) {
-      // debugPrint(e.toString());
+      _logFailure('DELETE', e);
       final errorMessage = Exceptions.errorMessage(e);
       final failure = ServerFailure(
         message: errorMessage,

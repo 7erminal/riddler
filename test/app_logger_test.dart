@@ -15,6 +15,7 @@ void main() {
       'profile': {'pin': '1234', 'password': 'password-value', 'display': 'safe'},
       'request_body': {'account': 'do-not-log-body'},
       'queryParameters': {'email': 'name@example.com'},
+      'parameters': {'pin': '4321'},
     });
     final firstRecord = logger.ringBuffer.lines.single;
     expect(firstRecord, contains('[REDACTED]'));
@@ -26,7 +27,8 @@ void main() {
     expect(firstRecord, isNot(contains('password-value')));
     expect(firstRecord, isNot(contains('do-not-log-body')));
     expect(firstRecord, isNot(contains('name@example.com')));
-    expect(firstRecord, contains('safe'));
+    expect(firstRecord, isNot(contains('4321')));
+    expect(firstRecord, contains('"display":"safe"'));
 
     for (var index = 0; index < 205; index++) {
       logger.debug('buffer_test', {'index': index});

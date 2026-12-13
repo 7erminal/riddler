@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:ridlers/core/utils/appLogger.dart';
 
 /// Backend API endpoints for shared card access.
 ///
@@ -12,7 +12,7 @@ class CardShareApi {
     required String cardId,
     required String phone,
   }) async {
-    debugPrint('CardShareApi.shareCard → stub (backend not connected)');
+    _logStub('share_card');
     // TODO: Replace with actual API call when backend is ready.
     // final resp = await ApisCaller.instance.postData(
     //   path: '${ApiPaths.cardShares}',
@@ -24,7 +24,7 @@ class CardShareApi {
   }
 
   static Future<List<dynamic>?> getCardShares() async {
-    debugPrint('CardShareApi.getCardShares → stub');
+    _logStub('get_card_shares');
     // TODO:
     // final resp = await ApisCaller.instance.getData(
     //   path: '${ApiPaths.cardShares}',
@@ -35,7 +35,7 @@ class CardShareApi {
   }
 
   static Future<Map<String, dynamic>?> acceptShare(String shareId) async {
-    debugPrint('CardShareApi.acceptShare → stub');
+    _logStub('accept_share');
     // TODO:
     // final resp = await ApisCaller.instance.postData(
     //   path: '${ApiPaths.cardShare}/$shareId/accept/',
@@ -47,7 +47,7 @@ class CardShareApi {
   }
 
   static Future<Map<String, dynamic>?> rejectShare(String shareId) async {
-    debugPrint('CardShareApi.rejectShare → stub');
+    _logStub('reject_share');
     // TODO:
     // final resp = await ApisCaller.instance.postData(
     //   path: '${ApiPaths.cardShare}/$shareId/reject/',
@@ -62,7 +62,7 @@ class CardShareApi {
     required String cardId,
     required double amount,
   }) async {
-    debugPrint('CardShareApi.requestWithdrawal → stub');
+    _logStub('request_withdrawal');
     // TODO:
     // final resp = await ApisCaller.instance.postData(
     //   path: '${ApiPaths.cardShare}/$cardId/withdraw/',
@@ -74,7 +74,7 @@ class CardShareApi {
   }
 
   static Future<Map<String, dynamic>?> approveWithdrawal(String requestId) async {
-    debugPrint('CardShareApi.approveWithdrawal → stub');
+    _logStub('approve_withdrawal');
     // TODO:
     // final resp = await ApisCaller.instance.postData(
     //   path: '${ApiPaths.cardShare}/withdraw/$requestId/approve/',
@@ -86,7 +86,7 @@ class CardShareApi {
   }
 
   static Future<Map<String, dynamic>?> rejectWithdrawal(String requestId) async {
-    debugPrint('CardShareApi.rejectWithdrawal → stub');
+    _logStub('reject_withdrawal');
     // TODO:
     // final resp = await ApisCaller.instance.postData(
     //   path: '${ApiPaths.cardShare}/withdraw/$requestId/reject/',
@@ -98,7 +98,14 @@ class CardShareApi {
   }
 
   static Future<bool> verifyPhone(String phone) async {
-    debugPrint('CardShareApi.verifyPhone → stub');
+    _logStub('verify_phone');
     return true; // placeholder — assume valid
+  }
+
+  static void _logStub(String operation) {
+    AppLogger.instance.debug('api_stub_called', {
+      'service': 'card_share',
+      'operation': operation,
+    });
   }
 }

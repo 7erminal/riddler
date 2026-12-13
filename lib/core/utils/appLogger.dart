@@ -78,7 +78,8 @@ class AppLogger {
     if (value is Map) {
       final safe = <String, Object?>{};
       for (final entry in value.entries) {
-        final key = entry.key.toString();
+        final rawKey = entry.key;
+        final key = rawKey is String ? rawKey : rawKey.runtimeType.toString();
         safe[key] = _sanitizeValue(entry.value, fieldName: key);
       }
       return safe;
@@ -105,9 +106,10 @@ class AppLogger {
         key.contains('pin') ||
         key.contains('password') ||
         key.contains('query') ||
+        key.contains('param') ||
         key.contains('body') ||
         key.contains('payload') ||
-        key == 'data';
+        key.contains('data');
   }
 }
 
