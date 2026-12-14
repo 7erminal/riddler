@@ -1,12 +1,82 @@
+import 'package:uuid/uuid.dart';
+
+import 'package:ridlers/core/services/walletRemote.dart';
 import 'package:ridlers/index.dart';
 
 /// Business logic for cards, wallets, their pockets and transfers.
 ///
 /// All mutations are persisted immediately through [StorageService].
+///
+/// When a customer is signed in and a [WalletRemote] is supplied, wallets,
+/// pockets, deposits, withdrawals and history live on the server: each change
+/// is made there first and the app then shows what the server reports. Cards,
+/// mobile money and the other device-only features stay on the phone. With no
+/// signed-in customer (or no remote) everything runs on the device only.
 class WalletService {
-  WalletService(this.bloc);
+  WalletService(this.bloc, {WalletRemote? remote}) : _remote = remote;
 
   final WalletBloc bloc;
+  final WalletRemote? _remote;
+  static const _uuid = Uuid();
+
+  /// The last problem reported by the server for a wallet action, for screens
+  /// that want to show it. Cleared when the next action starts.
+  String? lastError;
+  String? lastRequestId;
+
+  /// Wallet colour and split mode, which the server does not store.
+  Map<String, Map<String, String>> _meta = {};
+
+  Future<bool> get _remoteOn async {
+    final remote = _remote;
+    return remote != null && await remote.isActive;
+  }
+
+  void _clearError() {
+    lastError = null;
+    lastRequestId = null;
+  }
+
+  bool _failed<T>(RemoteOutcome<T> outcome) {
+    if (outcome.ok) return false;
+    lastError = outcome.error;
+    lastRequestId = outcome.requestId;
+    return true;
+  }
+
+  String _newKey() => _uuid.v4();
+
+  /// Replaces the wallets and history with what the server holds.
+  Future<bool> _refreshFromServer({String? activeId}) async {
+    final remote = _remote!;
+    final fetched = await remote.fetchWallets(_meta);
+    if (_failed(fetched)) return false;
+    final wallets = fetched.value!;
+    final wanted = activeId ?? bloc.activeWalletId;
+    final keep = wallets.any((w) => w.id == wanted)
+        ? wanted
+        : (wallets.isEmpty ? null : wallets.first.id);
+    await _persistWallets(wallets, activeId: keep);
+
+    final txs = <WalletTransaction>[];
+    for (final wallet in wallets) {
+      final history = await remote.transactions(wallet.id);
+      if (_failed(history)) return false;
+      txs.addAll(history.value!);
+    }
+    txs.sort((a, b) => b.createdAt.compareTo(a.createdAt));
+    bloc.setTransactions(txs);
+    await StorageService.saveTransactions(txs);
+    return true;
+  }
+
+  Future<void> _saveMeta(String walletId, {String? color, String? splitMode}) async {
+    final entry = {...?_meta[walletId]};
+    if (color != null) entry['color'] = color;
+    if (splitMode != null) entry['splitMode'] = splitMode;
+    _meta = {..._meta, walletId: entry};
+    await StorageService.saveWalletMeta(_meta);
+  }
 
   /// Hydrates the bloc from local storage. Safe to call multiple times.
   Future<void> load() async {
@@ -14,13 +84,34 @@ class WalletService {
     bloc.setMoMoWallets(await StorageService.loadMoMo());
 
     var wallets = await StorageService.loadWallets();
-    if (wallets.isEmpty) {
-      wallets = [_defaultWallet()];
-      await StorageService.saveWallets(wallets);
-    }
-    bloc.setWallets(wallets);
-
     bloc.setTransactions(await StorageService.loadTransactions());
+    final remoteOn = await _remoteOn;
+    if (remoteOn) {
+      _clearError();
+      _meta = await StorageService.loadWalletMeta();
+      bloc.setWallets(wallets);
+      final synced = await _refreshFromServer();
+      if (synced && bloc.wallets.isEmpty) {
+        // A brand-new customer: give them their first wallet.
+        final created = await _remote!.createWallet('My Wallet');
+        if (!_failed(created)) {
+          await _saveMeta(created.value!.id, color: 'mint', splitMode: 'percent');
+          await _refreshFromServer();
+        }
+      }
+      wallets = bloc.wallets;
+      if (wallets.isEmpty) {
+        // Offline with nothing cached: show an empty placeholder (not saved).
+        wallets = [_defaultWallet()];
+      }
+      bloc.setWallets(wallets);
+    } else {
+      if (wallets.isEmpty) {
+        wallets = [_defaultWallet()];
+        await StorageService.saveWallets(wallets);
+      }
+      bloc.setWallets(wallets);
+    }
     bloc.setActivity(await StorageService.loadActivity());
     bloc.setMoneyRequests(await StorageService.loadMoneyRequests());
     bloc.setSplitPayments(await StorageService.loadSplitPayments());
@@ -52,6 +143,16 @@ class WalletService {
     required String color,
     String splitMode = 'percent',
   }) async {
+    if (await _remoteOn) {
+      _clearError();
+      final cleanName = name.trim().isEmpty ? 'New Wallet' : name.trim();
+      final created = await _remote!.createWallet(cleanName);
+      if (_failed(created)) return;
+      final id = created.value!.id;
+      await _saveMeta(id, color: color, splitMode: splitMode);
+      await _refreshFromServer(activeId: id);
+      return;
+    }
     final wallet = Wallet(
       id: Functions.generateId(),
       name: name.trim().isEmpty ? 'New Wallet' : name.trim(),
@@ -73,6 +174,27 @@ class WalletService {
     final wallet = bloc.walletById(walletId);
     if (wallet == null) return;
 
+    if (await _remoteOn) {
+      _clearError();
+      if (!await _emptyAndArchiveOnServer(wallet)) {
+        await _refreshFromServer();
+        return;
+      }
+      // The money is out of the wallet; send it back to the cards it came
+      // from (cards live on this device).
+      await _refundWallet(wallet);
+      _meta = {..._meta}..remove(walletId);
+      await StorageService.saveWalletMeta(_meta);
+      final deposits = bloc.walletDeposits
+          .where((d) => d.walletId != walletId)
+          .toList();
+      await _persistDeposits(deposits);
+      await _refreshFromServer(
+        activeId: bloc.activeWalletId == walletId ? null : bloc.activeWalletId,
+      );
+      return;
+    }
+
     await _refundWallet(wallet);
 
     final wallets = bloc.wallets.where((w) => w.id != walletId).toList();
@@ -89,10 +211,46 @@ class WalletService {
 
   Future<void> renameWallet(String walletId, String name) async {
     if (name.trim().isEmpty) return;
+    if (await _remoteOn) {
+      _clearError();
+      if (_failed(await _remote!.renameWallet(walletId, name.trim()))) return;
+    }
     final wallets = bloc.wallets
         .map((w) => w.id == walletId ? w.copyWith(name: name.trim()) : w)
         .toList();
     await _persistWallets(wallets);
+  }
+
+  /// The server only archives an empty wallet. Clears the allocation rule,
+  /// sweeps every pocket into the main balance, withdraws it, then archives.
+  Future<bool> _emptyAndArchiveOnServer(Wallet wallet) async {
+    final remote = _remote!;
+    final clearRule = await remote.putRule(
+      wallet.copyWith(
+        subWallets: wallet.subWallets
+            .map((p) => p.copyWith(percentage: 0, allocation: 0))
+            .toList(),
+      ),
+    );
+    if (_failed(clearRule)) return false;
+    for (final pocket in wallet.subWallets) {
+      if (_failed(await remote.archivePocket(wallet.id, pocket.id))) {
+        return false;
+      }
+    }
+    final fresh = await remote.fetchWallet(wallet.id, _meta);
+    if (_failed(fresh)) return false;
+    final left = fresh.value!.totalBalance;
+    if (left > 0) {
+      final out = await remote.withdraw(
+        wallet.id,
+        amount: left,
+        description: 'Wallet closed',
+        idempotencyKey: _newKey(),
+      );
+      if (_failed(out)) return false;
+    }
+    return !_failed(await remote.archiveWallet(wallet.id));
   }
 
   // ---- Cards ----
@@ -178,27 +336,41 @@ class WalletService {
     required String color,
     double? allocation,
     int? priority,
-  }) {
+  }) async {
     final wid = _resolveWalletId(walletId);
     final wallet = bloc.walletById(wid);
-    if (wallet == null) return Future.value(false);
+    if (wallet == null) return false;
 
     final isFigures = wallet.splitMode == 'figures';
     if (isFigures) {
-      if (allocation == null || allocation <= 0) return Future.value(false);
+      if (allocation == null || allocation <= 0) return false;
     } else if (percentage <= 0 || wallet.allocatedPercent + percentage > 100) {
-      return Future.value(false);
+      return false;
     }
 
     final nextPriority = (wallet.subWallets.isNotEmpty
         ? wallet.subWallets.map((w) => w.priority).reduce((a, b) => a > b ? a : b)
         : 0) + 1;
 
+    final remoteOn = await _remoteOn;
+    var pocketId = Functions.generateId();
+    if (remoteOn) {
+      _clearError();
+      final created = await _remote!.createPocket(
+        wid,
+        name: title,
+        purpose: purpose,
+        color: color,
+      );
+      if (_failed(created)) return false;
+      pocketId = created.value!;
+    }
+
     final updated = wallet.copyWith(
       subWallets: [
         ...wallet.subWallets,
         SubWallet(
-          id: Functions.generateId(),
+          id: pocketId,
           title: title,
           purpose: purpose,
           percentage: isFigures ? 0 : percentage,
@@ -209,6 +381,18 @@ class WalletService {
         ),
       ],
     );
+    if (remoteOn) {
+      // The pocket's share is set through the wallet's allocation rule.
+      final ruled = await _remote!.putRule(updated);
+      if (_failed(ruled)) {
+        // Don't leave an unused pocket behind.
+        await _remote!.archivePocket(wid, pocketId);
+        await _refreshFromServer();
+        return false;
+      }
+      await _refreshFromServer();
+      return true;
+    }
     return _persistWallet(updated);
   }
 
@@ -219,14 +403,22 @@ class WalletService {
     final wid = _resolveWalletId(walletId);
     final wallet = bloc.walletById(wid);
     if (wallet == null) return;
-    final wallets = bloc.wallets.map((w) {
-      if (w.id != wid) return w;
-      return w.copyWith(
-        subWallets: w.subWallets
-            .map((sub) => sub.id == updated.id ? updated : sub)
-            .toList(),
-      );
-    }).toList();
+    final next = wallet.copyWith(
+      subWallets: wallet.subWallets
+          .map((sub) => sub.id == updated.id ? updated : sub)
+          .toList(),
+    );
+    if (await _remoteOn) {
+      _clearError();
+      if (_failed(await _remote!.updatePocket(wid, updated)) ||
+          _failed(await _remote!.putRule(next))) {
+        await _refreshFromServer();
+        return;
+      }
+      await _refreshFromServer();
+      return;
+    }
+    final wallets = bloc.wallets.map((w) => w.id == wid ? next : w).toList();
     await _persistWallets(wallets);
   }
 
@@ -235,6 +427,21 @@ class WalletService {
     required String subWalletId,
   }) async {
     final wid = _resolveWalletId(walletId);
+    if (await _remoteOn) {
+      final wallet = bloc.walletById(wid);
+      if (wallet == null) return;
+      _clearError();
+      // The service refuses to archive a pocket the rule still uses, so the
+      // rule is updated first. Any balance moves to the main balance.
+      final without = wallet.copyWith(
+        subWallets: wallet.subWallets.where((s) => s.id != subWalletId).toList(),
+      );
+      if (!_failed(await _remote!.putRule(without))) {
+        _failed(await _remote!.archivePocket(wid, subWalletId));
+      }
+      await _refreshFromServer();
+      return;
+    }
     final wallets = bloc.wallets.map((w) {
       if (w.id != wid) return w;
       return w.copyWith(
@@ -267,6 +474,19 @@ class WalletService {
     final idx = cards.indexWhere((c) => c.id == cardId);
     if (idx == -1) return false;
     if (cards[idx].balance < amount) return false;
+
+    final remoteOn = await _remoteOn;
+    if (remoteOn) {
+      _clearError();
+      final nickname = cards[idx].nickname;
+      final put = await _remote!.deposit(
+        wid,
+        amount: amount,
+        description: note.isEmpty ? 'From $nickname' : '$note - $nickname',
+        idempotencyKey: _newKey(),
+      );
+      if (_failed(put)) return false;
+    }
 
     cards[idx] = cards[idx].copyWith(balance: cards[idx].balance - amount);
 
@@ -301,6 +521,7 @@ class WalletService {
       cardName: cards[idx].nickname,
       amount: amount,
     );
+    if (remoteOn) await _refreshFromServer();
     return true;
   }
 
@@ -313,6 +534,19 @@ class WalletService {
     required double amount,
   }) async {
     if (bloc.wallets.isEmpty) return false;
+    final remoteOn = await _remoteOn;
+    if (remoteOn) {
+      final card = bloc.cardById(cardId);
+      if (card == null || amount <= 0 || card.balance < amount) return false;
+      _clearError();
+      final put = await _remote!.deposit(
+        bloc.wallets.first.id,
+        amount: amount,
+        description: 'From ${card.nickname}',
+        idempotencyKey: _newKey(),
+      );
+      if (_failed(put)) return false;
+    }
     if (!await _debitCard(cardId, amount)) return false;
 
     final wallet = _depositIntoWallet(bloc.wallets.first, amount);
@@ -354,6 +588,7 @@ class WalletService {
       type: 'in',
       createdAt: DateTime.now(),
     ));
+    if (remoteOn) await _refreshFromServer();
     return true;
   }
 
@@ -400,6 +635,19 @@ class WalletService {
       return false;
     }
 
+    final remoteOn = await _remoteOn;
+    if (remoteOn) {
+      _clearError();
+      final out = await _remote!.withdraw(
+        wid,
+        amount: amount,
+        pocketId: subWalletId,
+        description: note.isEmpty ? 'To $destName' : '$note - $destName',
+        idempotencyKey: _newKey(),
+      );
+      if (_failed(out)) return false;
+    }
+
     // Top up the card, if that's the destination.
     var cards = bloc.cards;
     if (destinationType == 'card' && cardId != null) {
@@ -430,6 +678,7 @@ class WalletService {
     final txs = [tx, ...bloc.transactions];
     bloc.setTransactions(txs);
     await StorageService.saveTransactions(txs);
+    if (remoteOn) await _refreshFromServer();
     return true;
   }
 
@@ -637,6 +886,21 @@ class WalletService {
             .where((w) => w.id == subWalletId)
             .fold(0.0, (s, w) => s + w.balance);
     if (pocketBalance < amount) return false;
+
+    if (await _remoteOn) {
+      _clearError();
+      final out = await _remote!.withdraw(
+        walletId,
+        amount: amount,
+        pocketId: subWalletId,
+        description: 'Payment',
+        idempotencyKey: _newKey(),
+      );
+      if (_failed(out)) return false;
+      // The money has moved; a failed refresh only means the view is stale.
+      await _refreshFromServer();
+      return true;
+    }
 
     final updated = _withdrawFromPocket(wallet, subWalletId, amount);
     final wallets = bloc.wallets.map((w) => w.id == walletId ? updated : w).toList();

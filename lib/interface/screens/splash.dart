@@ -21,23 +21,26 @@ class _SplashRouterState extends State<SplashRouter>
     super.initState();
     _ctrl = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 900),
+      duration: const Duration(milliseconds: 400),
     );
     _fade = CurvedAnimation(parent: _ctrl, curve: Curves.easeOut);
-    _scale = Tween<double>(begin: 0.6, end: 1.0)
-        .animate(CurvedAnimation(parent: _ctrl, curve: Curves.elasticOut));
+    // A small settle (0.96 -> 1.0), no bounce. Skipped when the user asks the
+    // system to reduce motion (see build).
+    _scale = Tween<double>(begin: 0.96, end: 1.0)
+        .animate(CurvedAnimation(parent: _ctrl, curve: Curves.easeOut));
     _ctrl.forward();
     _navigate();
   }
 
   Future<void> _navigate() async {
+    // Decide who is signed in first: wallet data comes from the server only
+    // for a signed-in customer.
+    final loggedIn = await authService.isLoggedIn();
+    if (loggedIn) await authService.restoreUser();
     await walletService.load();
     await cardShareService.load();
     if (!mounted) return;
-    await Future.delayed(const Duration(milliseconds: 1600));
-    if (!mounted) return;
-
-    final loggedIn = await authService.isLoggedIn();
+    await Future.delayed(const Duration(milliseconds: 600));
     if (!mounted) return;
 
     Navigator.pushReplacement(
@@ -63,7 +66,9 @@ class _SplashRouterState extends State<SplashRouter>
           child: FadeTransition(
             opacity: _fade,
             child: ScaleTransition(
-              scale: _scale,
+              scale: MediaQuery.disableAnimationsOf(context)
+                  ? const AlwaysStoppedAnimation<double>(1)
+                  : _scale,
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
@@ -113,27 +118,6 @@ class _SplashRouterState extends State<SplashRouter>
                           ),
                         ),
                       ),
-                      Positioned(
-                        left: -14,
-                        top: -10,
-                        child: Container(
-                          width: 40,
-                          height: 40,
-                          decoration: BoxDecoration(
-                            color: AppTheme.coral,
-                            shape: BoxShape.circle,
-                            border: Border.all(
-                              color: AppTheme.outline,
-                              width: 3,
-                            ),
-                          ),
-                          child: const Icon(
-                            Icons.auto_awesome_rounded,
-                            color: AppTheme.ink,
-                            size: 18,
-                          ),
-                        ),
-                      ),
                     ],
                   ),
                   const SizedBox(height: 30),
@@ -148,7 +132,7 @@ class _SplashRouterState extends State<SplashRouter>
                   ),
                   const SizedBox(height: 6),
                   const Text(
-                    'Pocket money, sorted.',
+                    'Your money, split into pockets.',
                     style: TextStyle(
                       fontSize: 15,
                       fontWeight: FontWeight.w600,
@@ -162,7 +146,7 @@ class _SplashRouterState extends State<SplashRouter>
                     child: CircularProgressIndicator(
                       strokeWidth: 3,
                       valueColor: AlwaysStoppedAnimation<Color>(
-                        AppTheme.primaryDark,
+                        AppTheme.ink,
                       ),
                       backgroundColor: AppTheme.divider,
                     ),

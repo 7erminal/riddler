@@ -190,15 +190,8 @@ void main() {
     expect(await walletService.payMoneyRequest(requestId: request.id, cardId: cardId), isFalse);
   });
 
-  test('verifyPin checks against the stored user PIN', () async {
-    await StorageService.saveUser({
-      'phone': '0240000000',
-      'pin': '4321',
-      'createdAt': DateTime.now().toIso8601String(),
-    });
-    expect(await authService.verifyPin('4321'), isTrue);
-    expect(await authService.verifyPin('9999'), isFalse);
-  });
+  // PIN checks now go to the gateway (covered in auth_service_test.dart); the
+  // app no longer keeps a PIN on the device.
 
   test('services data persists across reloads', () async {
     final cardId = await addCard();

@@ -188,22 +188,32 @@ class RequestTracingInterceptor extends Interceptor {
   );
   static final RegExp _longTokenSegment = RegExp(r'^[A-Za-z0-9._~-]{16,}$');
   static const Set<String> _knownRouteSegments = {
+    'allocation-rule',
     'api',
+    'archive',
+    'auth',
     'cards',
     'config',
     'configs',
     'core',
     'currencies',
+    'deposits',
+    'funding-sources',
     'fx',
     'group-wallets',
     'login',
+    'logout',
     'me',
     'payments',
+    'pockets',
     'receipts',
     'records',
     'register',
+    'transactions',
     'units',
+    'v1',
     'wallets',
+    'withdrawals',
   };
 
   static String _safePath(Uri uri) {

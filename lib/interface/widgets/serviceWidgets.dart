@@ -638,13 +638,12 @@ class PaymentSourceSelector extends StatelessWidget {
   }
 }
 
-/// Celebration sheet shown after a successful service action. [onDone] is
+/// Confirmation sheet shown after a successful service action. [onDone] is
 /// called when the user taps Done.
 Future<void> showServiceSuccessSheet(
   BuildContext context, {
   required String title,
   required String message,
-  String iconLabel = '🎉',
 }) {
   return showModalBottomSheet(
     context: context,
@@ -663,7 +662,7 @@ Future<void> showServiceSuccessSheet(
               border: Border.all(color: AppTheme.outline, width: 3),
             ),
             child: const Center(
-              child: Text('🎉', style: TextStyle(fontSize: 32)),
+              child: Icon(Icons.check_rounded, size: 34, color: AppTheme.ink),
             ),
           ),
           const SizedBox(height: 16),

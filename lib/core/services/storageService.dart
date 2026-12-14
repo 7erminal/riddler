@@ -24,6 +24,7 @@ class StorageService {
   static const _withdrawalRequestsKey = 'ridlers_withdrawal_requests';
   static const _walletDepositsKey = 'ridlers_wallet_deposits';
   static const _loggedInKey = 'ridlers_logged_in';
+  static const _walletMetaKey = 'ridlers_wallet_meta';
 
   // ---- User ----
   static Future<void> saveUser(Map<String, dynamic> user) async {
@@ -52,6 +53,49 @@ class StorageService {
   static Future<bool> isLoggedIn() async {
     final prefs = await SharedPreferences.getInstance();
     return prefs.getBool(_loggedInKey) ?? false;
+  }
+
+  // ---- Server-backed data ----
+
+  /// Wallets and wallet history come from the server once a customer is
+  /// signed in; the copy kept here is only an offline view. It is wiped when
+  /// someone signs out or a different customer signs in, so one person never
+  /// sees another's balances. Cards, mobile money and the other
+  /// device-only features are not touched.
+  static Future<void> clearServerBackedCache() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove(_walletsKey);
+    await prefs.remove(_walletKey);
+    await prefs.remove(_txKey);
+    await prefs.remove(_walletMetaKey);
+  }
+
+  /// Display choices the server does not store (wallet colour and split
+  /// mode), keyed by wallet ID: `{walletId: {'color': 'mint', 'splitMode': 'percent'}}`.
+  static Future<Map<String, Map<String, String>>> loadWalletMeta() async {
+    final prefs = await SharedPreferences.getInstance();
+    final raw = prefs.getString(_walletMetaKey);
+    if (raw == null) return {};
+    try {
+      final decoded = jsonDecode(raw) as Map<String, dynamic>;
+      return decoded.map(
+        (id, value) => MapEntry(
+          id,
+          (value as Map<String, dynamic>).map(
+            (k, v) => MapEntry(k, v.toString()),
+          ),
+        ),
+      );
+    } catch (_) {
+      return {};
+    }
+  }
+
+  static Future<void> saveWalletMeta(
+    Map<String, Map<String, String>> meta,
+  ) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_walletMetaKey, jsonEncode(meta));
   }
 
   // ---- Cards ----

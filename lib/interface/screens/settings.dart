@@ -17,16 +17,8 @@ class SettingsScreen extends StatelessWidget {
         child: ListView(
           padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
           children: [
-            const Text(
-              'SETTINGS',
-              style: TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w800,
-                color: AppTheme.inkFaint,
-                letterSpacing: 1.5,
-              ),
-            ),
-            const SizedBox(height: 14),
+            Text('Settings', style: Theme.of(context).textTheme.headlineMedium),
+            const SizedBox(height: 16),
 
             // ---- Profile ----
             Sticker(
@@ -176,7 +168,7 @@ class SettingsScreen extends StatelessWidget {
             const SizedBox(height: 20),
             const Center(
               child: Text(
-                'Ridlers v1.0 • Your money stays on your device',
+                'Ridlers v1.0',
                 style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: AppTheme.inkFaint),
               ),
             ),
@@ -190,7 +182,7 @@ class SettingsScreen extends StatelessWidget {
     final ok = await confirmDelete(
       context,
       title: 'Log out of Ridlers?',
-      message: 'Your wallet and cards are saved on this device. You can sign back in with your phone and PIN.',
+      message: 'Your wallets stay saved to your account. Sign back in any time with your phone number and PIN.',
       confirmLabel: 'Log out',
     );
     if (!ok || !context.mounted) return;

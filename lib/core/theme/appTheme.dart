@@ -8,6 +8,14 @@ import 'package:flutter/services.dart';
 class AppTheme {
   AppTheme._();
 
+  // ---- Type ----
+  // Fredoka: rounded, chunky letterforms that match the sticker borders; used
+  // for headings, buttons and amounts. Nunito: a rounded, very legible text
+  // face for everything else. Both are bundled (assets/fonts), so nothing is
+  // fetched at run time.
+  static const String displayFont = 'Fredoka';
+  static const String bodyFont = 'Nunito';
+
   // ---- Brand ----
   static const Color primary = Color(0xFFFFF085);
   static const Color primaryDark = Color(0xFFF6CF3F);
@@ -15,32 +23,32 @@ class AppTheme {
   static const Color mintDark = Color(0xFF8FE8D3);
 
   // ---- Accents ----
-  static const Color coral = Color(0xFFFF9A76);
+  static const Color coral = Color(0xFFFF8DA1); // rose; cool, passes 6.1:1 with ink
   static const Color pink = Color(0xFFFFD3E0);
   static const Color periwinkle = Color(0xFFC7C8FF);
   static const Color sky = Color(0xFFC7E7FF);
-  static const Color skyAccent = Color(0xFF468EB7);
+  static const Color skyAccent = Color(0xFF2F6F96);
   static const Color lavender = Color(0xFFE5D9FF);
   static const Color lemon = Color(0xFFEDFFC9);
 
   // ---- Surfaces ----
-  static const Color surface = Color(0xFFFFFEFA);
+  static const Color surface = Color(0xFFFFFFFF);
   static const Color background = Color(0xFFF4F7F8);
   static const Color backgroundShade = Color(0xFFEEF3F5);
   static const Color cardBg = surface;
 
   // ---- Text ----
   static const Color ink = Color(0xFF22303C);
-  static const Color inkSoft = Color(0xFF566572);
-  static const Color inkFaint = Color(0xFF596A75);
+  static const Color inkSoft = Color(0xFF4A5966);
+  static const Color inkFaint = Color(0xFF4A5966);
 
   // ---- Lines ----
   static const Color outline = Color(0xFF22303C);
   static const Color divider = Color(0xFFD2E4F0);
   static const Color stickerShadowColor = Color(0xFFB4D1E6);
 
-  static const Color error = Color(0xFFDA4F58);
-  static const Color success = Color(0xFF237B5D);
+  static const Color error = Color(0xFFB83A44);
+  static const Color success = Color(0xFF1F6F53);
 
   // Chunky cartoon helpers ------------------------------------------------
   static const double borderWidth = 3;
@@ -93,10 +101,11 @@ class AppTheme {
       colorScheme: _colorScheme,
       // The shared AppBackdrop paints the mist-blue canvas behind every route.
       scaffoldBackgroundColor: Colors.transparent,
-      splashFactory: InkSparkle.splashFactory,
+      fontFamily: bodyFont,
+      splashFactory: InkRipple.splashFactory,
       textSelectionTheme: const TextSelectionThemeData(
         cursorColor: skyAccent,
-        selectionColor: Color(0x55468EB7),
+        selectionColor: Color(0x552F6F96),
         selectionHandleColor: skyAccent,
       ),
     );
@@ -108,6 +117,7 @@ class AppTheme {
         )
         .copyWith(
           displayLarge: const TextStyle(
+            fontFamily: displayFont,
             fontSize: 40,
             fontWeight: FontWeight.w800,
             color: ink,
@@ -115,33 +125,39 @@ class AppTheme {
             height: 1.05,
           ),
           displayMedium: const TextStyle(
+            fontFamily: displayFont,
             fontSize: 30,
             fontWeight: FontWeight.w800,
             color: ink,
             letterSpacing: -0.5,
           ),
           headlineMedium: const TextStyle(
+            fontFamily: displayFont,
             fontSize: 24,
             fontWeight: FontWeight.w800,
             color: ink,
             letterSpacing: -0.4,
           ),
           headlineSmall: const TextStyle(
+            fontFamily: displayFont,
             fontSize: 20,
             fontWeight: FontWeight.w800,
             color: ink,
           ),
           titleLarge: const TextStyle(
+            fontFamily: displayFont,
             fontSize: 18,
             fontWeight: FontWeight.w700,
             color: ink,
           ),
           titleMedium: const TextStyle(
+            fontFamily: displayFont,
             fontSize: 16,
             fontWeight: FontWeight.w700,
             color: ink,
           ),
           titleSmall: const TextStyle(
+            fontFamily: displayFont,
             fontSize: 14,
             fontWeight: FontWeight.w700,
             color: ink,
@@ -163,6 +179,7 @@ class AppTheme {
             color: inkFaint,
           ),
           labelLarge: const TextStyle(
+            fontFamily: displayFont,
             fontSize: 14,
             fontWeight: FontWeight.w700,
             color: ink,
@@ -284,7 +301,7 @@ class AppTheme {
         ),
       ),
       dividerTheme: const DividerThemeData(color: divider, thickness: 2),
-      progressIndicatorTheme: const ProgressIndicatorThemeData(color: primaryDark),
+      progressIndicatorTheme: const ProgressIndicatorThemeData(color: ink),
       floatingActionButtonTheme: const FloatingActionButtonThemeData(
         backgroundColor: primary,
         foregroundColor: ink,

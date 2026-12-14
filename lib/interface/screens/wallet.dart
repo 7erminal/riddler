@@ -37,16 +37,6 @@ class _WalletScreenState extends State<WalletScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text(
-                          'YOUR WALLETS',
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w800,
-                            color: AppTheme.inkFaint,
-                            letterSpacing: 1.5,
-                          ),
-                        ),
-                        const SizedBox(height: 4),
                         Text(
                           _selectedTab == 0
                               ? bloc.activeWallet.name
@@ -264,7 +254,7 @@ class _WalletScreenState extends State<WalletScreen> {
           padding: const EdgeInsets.all(22),
           child: const Column(
             children: [
-              Icon(Icons.auto_awesome_rounded, color: AppTheme.ink, size: 32),
+              Icon(Icons.savings_outlined, color: AppTheme.ink, size: 32),
               SizedBox(height: 8),
               Text(
                 'Everything stays in the Main wallet for now.\nCreate a pocket to split deposits automatically!',
@@ -405,7 +395,7 @@ class _WalletScreenState extends State<WalletScreen> {
           padding: const EdgeInsets.all(22),
           child: const Column(
             children: [
-              Icon(Icons.auto_awesome_rounded, color: AppTheme.ink, size: 32),
+              Icon(Icons.savings_outlined, color: AppTheme.ink, size: 32),
               SizedBox(height: 8),
               Text(
                 'No pockets yet.\nCreate one to split deposits automatically!',
@@ -433,11 +423,11 @@ class _WalletScreenState extends State<WalletScreen> {
               onTap: () => _addMember(context, gw),
               child: const Row(
                 children: [
-                  Icon(Icons.person_add_alt_1_rounded, size: 20, color: AppTheme.primaryDark),
+                  Icon(Icons.person_add_alt_1_rounded, size: 20, color: AppTheme.skyAccent),
                   SizedBox(width: 4),
                   Text(
                     'Add member',
-                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: AppTheme.primaryDark),
+                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: AppTheme.skyAccent),
                   ),
                 ],
               ),

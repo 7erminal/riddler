@@ -64,6 +64,13 @@ class _LoginScreenState extends State<LoginScreen> {
       return;
     }
     _name = _nameCtrl.text.trim();
+    if (_mode == _Mode.create && _name.isEmpty) {
+      setState(() {
+        _error = 'Enter your name.';
+        _requestId = null;
+      });
+      return;
+    }
     setState(() {
       _phone = phone;
       _error = '';
@@ -238,7 +245,7 @@ class _LoginScreenState extends State<LoginScreen> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               if (_mode == _Mode.create) ...[
-                const _FieldLabel('Your name (optional)'),
+                const _FieldLabel('Your name'),
                 const SizedBox(height: 8),
                 TextField(
                   controller: _nameCtrl,

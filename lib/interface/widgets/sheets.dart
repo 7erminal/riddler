@@ -85,8 +85,8 @@ class _AddWalletSheetState extends State<_AddWalletSheet> {
       SnackBar(
         content: Text(
           _isGroup
-              ? '${_name.text.trim()} group wallet created 🎉'
-              : '${_name.text.trim()} wallet created 🎉',
+              ? '${_name.text.trim()} group wallet created'
+              : '${_name.text.trim()} wallet created',
         ),
       ),
     );
@@ -429,7 +429,7 @@ class _AddGroupMemberSheetState extends State<_AddGroupMemberSheet> {
     }
     Navigator.of(context).pop();
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('Invited $phone to the group 📨')),
+      SnackBar(content: Text('Invited $phone to the group')),
     );
   }
 
@@ -571,7 +571,7 @@ class _AddCardSheetState extends State<_AddCardSheet> {
     if (!mounted) return;
     Navigator.of(context).pop();
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('${bloc.cards.last.nickname} added 🎉')),
+      SnackBar(content: Text('${bloc.cards.last.nickname} added')),
     );
   }
 
@@ -757,7 +757,7 @@ class _TransferSheetState extends State<_TransferSheet> {
     Navigator.of(context).pop();
     final wallet = bloc.walletById(_walletId ?? '') ?? bloc.activeWallet;
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('${Money.format(amount)} moved into ${wallet.name} 💸')),
+      SnackBar(content: Text('${Money.format(amount)} moved into ${wallet.name}')),
     );
   }
 
@@ -958,7 +958,7 @@ class _AddSubWalletSheetState extends State<_AddSubWalletSheet> {
       }
       Navigator.of(context).pop();
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('${_title.text.trim()} pocket created 🎉')),
+        SnackBar(content: Text('${_title.text.trim()} pocket created')),
       );
       return;
     }
@@ -982,7 +982,7 @@ class _AddSubWalletSheetState extends State<_AddSubWalletSheet> {
     }
     Navigator.of(context).pop();
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('${_title.text.trim()} pocket created 🎉')),
+      SnackBar(content: Text('${_title.text.trim()} pocket created')),
     );
   }
 
@@ -1504,7 +1504,7 @@ class _WithdrawSheetState extends State<_WithdrawSheet> {
     }
     Navigator.of(context).pop();
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('${Money.format(amount)} withdrawn from ${widget.title} 🏦')),
+      SnackBar(content: Text('${Money.format(amount)} withdrawn from ${widget.title}')),
     );
   }
 
@@ -2087,7 +2087,7 @@ class _ShareCardSheetState extends State<_ShareCardSheet> {
     if (!mounted) return;
     Navigator.of(context).pop();
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('$phone can now accept access to ${widget.card.nickname} 📨')),
+      SnackBar(content: Text('$phone can now accept access to ${widget.card.nickname}')),
     );
   }
 
@@ -2249,7 +2249,7 @@ class _CardWithdrawSheetState extends State<_CardWithdrawSheet> {
       }
       Navigator.of(context).pop();
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('${Money.format(amount)} moved into your wallet 💰')),
+        SnackBar(content: Text('${Money.format(amount)} moved into your wallet')),
       );
       return;
     }
